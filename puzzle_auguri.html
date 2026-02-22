@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auguri per la mia Cognata</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;600&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #fff5f8 0%, #fce4ec 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .puzzle-container {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(240, 98, 146, 0.15);
+            max-width: 600px;
+            width: 90%;
+            border: 1px solid rgba(240, 98, 146, 0.2);
+        }
+
+        .drop-zone {
+            min-height: 120px;
+            border: 3px dashed #f06292;
+            border-radius: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 24px;
+            justify-content: center;
+            align-items: center;
+            background: rgba(240, 98, 146, 0.03);
+            margin-bottom: 2rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tessera {
+            background: white;
+            border: 2px solid #ec407a;
+            border-radius: 14px;
+            padding: 14px 22px;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 4px 10px rgba(236, 64, 122, 0.1);
+            transition: all 0.2s ease;
+            font-weight: 600;
+            color: #ad1457;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: bounceIn 0.5s ease;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .tessera:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        .tessera.dragging {
+            opacity: 0.4;
+            transform: scale(0.8);
+        }
+
+        .tessera.correct {
+            background: #fce4ec;
+            border-color: #f06292;
+            color: #c2185b;
+            cursor: default;
+            box-shadow: none;
+            animation: pop 0.3s ease-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .puzzle-board {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            color: #880e4f;
+            font-size: 2.8rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        #congratulations {
+            display: none;
+            text-align: center;
+            animation: slideUp 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="puzzle-container">
+        <h1>Un pensiero per te</h1>
+        
+        <p class="text-center text-gray-500 mb-8 font-medium">Trascina le parole nel riquadro per svelare il messaggio!</p>
+
+        <!-- Area di composizione -->
+        <div id="target-zone" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <!-- Le parole corrette appariranno qui -->
+        </div>
+
+        <!-- Area delle parole mescolate -->
+        <div id="source-zone" class="puzzle-board">
+            <!-- Generate via JS -->
+        </div>
+
+        <div id="congratulations" class="mt-8">
+            <div class="inline-block p-4 rounded-full bg-pink-100 mb-4">
+                <span class="text-4xl">🎂</span>
+            </div>
+            <h2 class="text-3xl font-bold text-pink-600 mb-3">Tanti Auguri!</h2>
+            <p class="text-lg text-gray-700 italic leading-relaxed">
+                "Alla mia cognata speciale, tanti auguri!"
+            </p>
+            <button onclick="resetGame()" class="mt-8 px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-full hover:shadow-lg transform hover:-translate-y-1 transition-all">
+                Gioca di nuovo
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // La nuova frase configurata
+        const fraseOriginale = ["Alla", "mia", "cognata", "speciale,", "tanti", "auguri!"];
+        let statoCorrente = [];
+
+        function initGame() {
+            const sourceZone = document.getElementById('source-zone');
+            const targetZone = document.getElementById('target-zone');
+            const congrats = document.getElementById('congratulations');
+            
+            sourceZone.innerHTML = '';
+            targetZone.innerHTML = '';
+            congrats.style.display = 'none';
+            targetZone.style.display = 'flex';
+            statoCorrente = [];
+
+            // Mischia le parole in ordine casuale
+            const paroleMescolate = [...fraseOriginale].sort(() => Math.random() - 0.5);
+
+            paroleMescolate.forEach((parola, index) => {
+                const div = document.createElement('div');
+                div.className = 'tessera';
+                div.draggable = true;
+                div.innerText = parola;
+                div.id = 'word-' + index;
+                
+                // Eventi Mouse
+                div.ondragstart = drag;
+                
+                // Eventi Touch
+                div.addEventListener('touchstart', handleTouchStart, {passive: false});
+                div.addEventListener('touchend', handleTouchEnd, {passive: false});
+
+                sourceZone.appendChild(div);
+            });
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.innerText);
+            ev.dataTransfer.setData("elementId", ev.target.id);
+            ev.target.classList.add('dragging');
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            const elementId = ev.dataTransfer.getData("elementId");
+            const element = document.getElementById(elementId);
+            
+            if (element) {
+                element.classList.remove('dragging');
+                processDrop(data, element);
+            }
+        }
+
+        function processDrop(word, element) {
+            // Verifica se la parola è quella successiva nella frase
+            if (word === fraseOriginale[statoCorrente.length]) {
+                statoCorrente.push(word);
+                
+                const correctWord = document.createElement('div');
+                correctWord.className = 'tessera correct';
+                correctWord.innerText = word;
+                document.getElementById('target-zone').appendChild(correctWord);
+                
+                element.remove();
+
+                if (statoCorrente.length === fraseOriginale.length) {
+                    showVictory();
+                }
+            } else {
+                // Effetto "errore" visivo sul bordo
+                const targetZone = document.getElementById('target-zone');
+                targetZone.classList.add('ring-4', 'ring-red-200');
+                setTimeout(() => targetZone.classList.remove('ring-4', 'ring-red-200'), 500);
+            }
+        }
+
+        function showVictory() {
+            setTimeout(() => {
+                document.getElementById('target-zone').style.display = 'none';
+                document.getElementById('source-zone').style.display = 'none';
+                document.getElementById('congratulations').style.display = 'block';
+                createConfetti();
+            }, 500);
+        }
+
+        function resetGame() {
+            document.getElementById('source-zone').style.display = 'flex';
+            initGame();
+        }
+
+        function createConfetti() {
+            const colors = ['#f06292', '#ba68c8', '#4fc3f7', '#fff176', '#81c784'];
+            for (let i = 0; i < 80; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-20px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                
+                const duration = Math.random() * 3 + 2;
+                confetti.style.animation = `fall ${duration}s cubic-bezier(.37,.01,.63,1) forwards`;
+                
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), duration * 1000);
+            }
+        }
+
+        // Gestione Touch per mobile
+        let activeTouchWord = null;
+        function handleTouchStart(e) {
+            activeTouchWord = e.target;
+        }
+
+        function handleTouchEnd(e) {
+            if (!activeTouchWord) return;
+            const touch = e.changedTouches[0];
+            const targetZone = document.getElementById('target-zone');
+            const rect = targetZone.getBoundingClientRect();
+
+            if (touch.clientX >= rect.left && touch.clientX <= rect.right &&
+                touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                processDrop(activeTouchWord.innerText, activeTouchWord);
+            }
+            activeTouchWord = null;
+        }
+
+        const styleSheet = document.createElement('style');
+        styleSheet.innerHTML = `
+            @keyframes fall {
+                to {
+                    transform: translateY(110vh) rotate(720deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
